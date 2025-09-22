@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PV初始投入计算器 v3.2 - 强制刷新版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.6;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* 返回按钮 */
+        .back-button {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+
+        .back-link {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            background: #B3EBEF;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 40px;
+            font-size: 20px;
+            color: #000;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .back-link:hover {
+            background: #A1E5E9;
+            color: #000;
+            transform: scale(1.05);
+        }
+
+        /* 标题 */
+        h1 {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #2C3E50;
+            margin-bottom: 24px;
+        }
+
+        /* 计算类型选择 */
+        .calc-type-section {
+            margin-bottom: 16px;
+        }
+
+        .calc-type-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+        }
+
+        .calc-type-button {
+            flex: 1;
+            padding: 14px 16px;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            background: transparent;
+            color: #666;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calc-type-button.active {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.6) 0%, rgba(202, 244, 247, 0.4) 100%);
+            color: #2C3E50;
+            border: 1px solid rgba(202, 244, 247, 0.8);
+        }
+
+        .calc-type-button:hover {
+            background: rgba(202, 244, 247, 0.3);
+            border-color: rgba(202, 244, 247, 0.6);
+        }
+
+        /* 汇总信息卡片 */
+        .summary-cards {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .summary-card {
+            flex: 1;
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.6) 0%, rgba(202, 244, 247, 0.4) 100%);
+            border-radius: 8px;
+            padding: 8px 4px;
+            text-align: center;
+            border: 1px solid rgba(202, 244, 247, 0.8);
+        }
+
+        .summary-card .value {
+            font-size: 26px;
+            font-weight: bold;
+            color: #1976D2;
+            margin-bottom: 2px;
+        }
+
+        .summary-card .label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* 输入输出容器 */
+        .input-output-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* 输入区域 */
+        .input-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #CAF4F7;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2C3E50;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        /* 移动端测算结果标题间距优化 */
+        @media (max-width: 768px) {
+            .section-title {
+                margin-bottom: 16px;
+            }
+        }
+        
+        @media (max-width: 375px) {
+            .section-title {
+                margin-bottom: 14px;
+            }
+        }
+
+        /* 表单行 */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        /* 目标金额行 - 基础版两列，进阶版单列 */
+        #targetAmountRow.advanced-mode {
+            grid-template-columns: 1fr;
+        }
+
+        #targetAmountRow.advanced-mode .form-group {
+            max-width: 100%;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        /* 移动端标签文字优化 */
+        @media (max-width: 768px) {
+            .form-label {
+                font-size: 13px;
+                margin-bottom: 4px;
+            }
+        }
+        
+        @media (max-width: 375px) {
+            .form-label {
+                font-size: 12px;
+                margin-bottom: 3px;
+            }
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #CAF4F7;
+        }
+
+        /* 资金灵活调整模块 */
+        .flexible-adjustment {
+            margin-top: 12px;
+            padding: 12px;
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.3) 0%, rgba(202, 244, 247, 0.2) 100%);
+            border-radius: 8px;
+            border: 1px solid rgba(202, 244, 247, 0.6);
+            display: none;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* 调整模块样式 */
+        .adjustment-module {
+            margin-bottom: 16px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+            border: 1px solid rgba(202, 244, 247, 0.4);
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .adjustment-module:last-child {
+            margin-bottom: 0;
+        }
+
+        .module-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .module-header h4 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .flexible-adjustment.show {
+            display: block;
+        }
+
+        .flexible-adjustment h3 {
+            font-size: 16px;
+            color: #2C3E50;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .add-stage-btn {
+            background: #1976D2;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            height: 24px;
+            box-sizing: border-box;
+        }
+
+        .add-stage-btn:hover {
+            background: #1565C0;
+        }
+
+        .stage-item {
+            background: white;
+            border: 1px solid rgba(202, 244, 247, 0.4);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .stage-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .stage-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2C3E50;
+        }
+
+        .remove-stage-btn {
+            background: #DC3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .remove-stage-btn:hover {
+            background: #C82333;
+        }
+
+        .stage-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .stage-input-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 8px;
+        }
+
+        .stage-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .stage-input-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .year-inputs {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            flex: 1;
+            min-width: 0;
+            padding: 3px 0;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .year-inputs .stage-input {
+            width: 140px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .year-inputs span {
+            font-size: 14px;
+            color: #666;
+            flex-shrink: 0;
+        }
+
+        .same-year-label {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 12px;
+            color: #666;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .same-year-label input {
+            margin: 0;
+        }
+
+        .amount-input {
+            width: 100%;
+            flex-shrink: 0;
+            font-size: 14px;
+            text-align: center;
+            margin-left: 0;
+            box-sizing: border-box;
+            padding: 14px 12px;
+        }
+
+        .stage-input-group label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 3px;
+        }
+
+        .stage-input {
+            padding: 14px 12px;
+            border: 1px solid #E0E0E0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .stage-input:focus {
+            outline: none;
+            border-color: #1976D2;
+        }
+
+        .stage-note {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .stage-note .note-icon {
+            margin-right: 6px;
+            font-size: 14px;
+        }
+
+        .stage-note .note-text {
+            color: #1976D2;
+            font-weight: 500;
+        }
+
+        /* 按钮行 */
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .calculate-button, .clear-button {
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            height: 48px;
+            box-sizing: border-box;
+        }
+
+        .calculate-button {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.6) 0%, rgba(202, 244, 247, 0.4) 100%);
+            color: #2C3E50;
+            border: 1px solid rgba(202, 244, 247, 0.8);
+        }
+
+        .calculate-button:hover {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.8) 0%, rgba(202, 244, 247, 0.6) 100%);
+            border-color: rgba(202, 244, 247, 1);
+        }
+
+        .clear-button {
+            background: #6C757D;
+            color: white;
+            border: none;
+        }
+
+        .clear-button:hover {
+            background: #5A6268;
+        }
+
+        /* 输出区域 */
+        .output-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #CAF4F7;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.3) 0%, rgba(202, 244, 247, 0.2) 100%);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .result-title {
+            font-size: 18px;
+            color: #1976D2;
+            margin-bottom: 12px;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        .result-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1976D2;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .result-description {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+            text-align: left;
+            margin-top: 8px;
+        }
+
+        .instruction-card {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.3) 0%, rgba(202, 244, 247, 0.2) 100%);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            text-align: left;
+            display: block;
+        }
+
+        .instruction-text {
+            font-size: 18px;
+            color: #1976D2;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .instruction-subtitle {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .calculation-details {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.3) 0%, rgba(202, 244, 247, 0.2) 100%);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 16px;
+        }
+
+        .calculation-details h3 {
+            font-size: 18px;
+            color: #1976D2;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .calculation-details ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .calculation-details li {
+            padding: 8px 0;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .calculation-details li strong {
+            color: #1976D2;
+            font-weight: bold;
+        }
+
+        .calculation-details li:last-child {
+            border-bottom: none;
+        }
+
+        /* 年度明细表格 */
+        .yearly-details {
+            margin-top: 20px;
+        }
+
+        .yearly-details h3 {
+            font-size: 16px;
+            color: #2C3E50;
+            margin-bottom: 12px;
+        }
+
+        .yearly-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .yearly-card {
+            background: linear-gradient(135deg, rgba(202, 244, 247, 0.3) 0%, rgba(202, 244, 247, 0.2) 100%);
+            border-radius: 8px;
+            padding: 12px;
+            position: relative;
+        }
+
+        .yearly-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .yearly-card-year {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1976D2;
+        }
+
+        .yearly-card-cumulative {
+            font-size: 11px;
+            color: #666;
+            display: flex;
+            gap: 6px;
+        }
+
+        .yearly-card-cumulative span {
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+
+        .yearly-card-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .yearly-card-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .yearly-card-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 2px;
+        }
+
+        .yearly-card-value {
+            font-size: 13px;
+            font-weight: bold;
+            color: #2C3E50;
+        }
+
+        .yearly-card-value.blue {
+            color: #1976D2;
+        }
+
+        /* 平板端优化样式 */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .container {
+                padding: 20px;
+            }
+
+            .calc-type-button {
+                padding: 14px 18px;
+                font-size: 15px;
+            }
+
+            .input-section,
+            .output-section {
+                padding: 20px;
+            }
+        }
+
+        /* 桌面端优化样式 */
+        @media (min-width: 1025px) {
+            .container {
+                padding: 24px;
+            }
+
+            .calc-type-button {
+                padding: 16px 20px;
+                font-size: 16px;
+            }
+
+            .input-section,
+            .output-section {
+                padding: 24px;
+            }
+        }
+
+        /* 移动端优化样式 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 4px;
+                max-width: 100%;
+                margin-bottom: 20px;
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .back-button {
+                top: 15px;
+                left: 15px;
+            }
+
+            .back-link {
+                width: 36px;
+                height: 36px;
+                line-height: 36px;
+                font-size: 18px;
+                background: #B3EBEF;
+                color: #000;
+            }
+
+            .calc-type-section {
+                margin-bottom: 12px;
+            }
+
+            /* 移动端资金灵活调整模块优化 */
+            .flexible-adjustment {
+                margin-top: 8px;
+                padding: 8px;
+                width: 100%;
+                max-width: 100%;
+                box-sizing: border-box;
+            }
+
+            .stage-item {
+                padding: 8px;
+                margin-bottom: 8px;
+            }
+
+            /* 调整阶段输入在移动端的布局 */
+            .stage-input-row {
+                flex-direction: column !important;
+                gap: 6px !important;
+            }
+            
+            .year-inputs {
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                gap: 4px !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                width: 100% !important;
+                max-width: none !important;
+                padding: 3px 0 !important;
+            }
+            
+            .year-inputs .stage-input {
+                width: 110px !important;
+                flex: 0 0 auto !important;
+                text-align: center !important;
+                padding: 12px 2px !important;
+                font-size: 11px !important;
+            }
+            
+            .year-inputs span {
+                display: inline !important;
+                line-height: 28px !important;
+                flex-shrink: 0 !important;
+                font-size: 10px !important;
+                color: #666 !important;
+                margin: 0 1px !important;
+            }
+            
+            .same-year-label {
+                display: flex !important;
+                align-items: center !important;
+                gap: 1px !important;
+                font-size: 8px !important;
+                color: #666 !important;
+                flex-shrink: 0 !important;
+                margin: 0 !important;
+                margin-left: auto !important;
+                white-space: nowrap !important;
+            }
+            
+            .amount-input {
+                width: 100% !important;
+                text-align: center !important;
+                padding: 12px 6px !important;
+                font-size: 11px !important;
+                margin-left: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            .calc-type-buttons {
+                display: flex;
+                flex-direction: row;
+                gap: 8px;
+            }
+
+            .calc-type-button {
+                flex: 1;
+                padding: 12px 12px;
+                font-size: 14px;
+                min-height: 45px;
+                line-height: 1.2;
+            }
+
+            .summary-cards {
+                display: flex;
+                flex-direction: row;
+                gap: 1px;
+                margin-bottom: 6px;
+            }
+
+            .summary-card {
+                padding: 3px 1px;
+            }
+
+            .summary-card .value {
+                font-size: 20px;
+                color: #1976D2;
+            }
+
+            .summary-card .label {
+                font-size: 12px;
+            }
+
+            .input-output-container {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+
+            #targetAmountRow.advanced-mode {
+                grid-template-columns: 1fr;
+            }
+
+            .button-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .stage-inputs {
+                gap: 4px;
+            }
+
+            h1 {
+                font-size: 28px;
+                margin-bottom: 16px;
+            }
+
+            .input-section,
+            .output-section {
+                padding: 18px;
+                border: 1px solid #CAF4F7;
+            }
+
+            .result-card {
+                padding: 16px;
+            }
+
+            .result-title {
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+
+            .calculation-details h3 {
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+
+            .result-value {
+                font-size: 20px;
+                margin-bottom: 8px;
+            }
+
+            .result-description {
+                font-size: 13px;
+                line-height: 1.4;
+            }
+
+            .instruction-card {
+                padding: 16px;
+            }
+
+            .instruction-text {
+                font-size: 16px;
+                margin-bottom: 6px;
+            }
+
+            .instruction-subtitle {
+                font-size: 13px;
+            }
+
+            .calculation-details {
+                padding: 12px;
+            }
+
+            .yearly-cards {
+                gap: 6px;
+            }
+
+            .yearly-card {
+                padding: 10px;
+            }
+
+            .yearly-card-header {
+                margin-bottom: 6px;
+            }
+
+            .yearly-card-year {
+                font-size: 13px;
+            }
+
+            .yearly-card-cumulative {
+                font-size: 10px;
+                gap: 4px;
+            }
+
+            .yearly-card-content {
+                gap: 6px;
+            }
+
+            .yearly-card-label {
+                font-size: 10px;
+            }
+
+            .yearly-card-value {
+                font-size: 12px;
+            }
+
+            .details-table {
+                font-size: 12px;
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+
+            .details-table th,
+            .details-table td {
+                padding: 8px 4px;
+                min-width: 80px;
+            }
+        }
+
+        /* 超小屏幕优化 (iPhone SE等) */
+        @media (max-width: 375px) {
+            .container {
+                padding: 4px;
+                width: 100%;
+                box-sizing: border-box;
+                min-height: 100vh;
+            }
+
+            .back-button {
+                top: 12px;
+                left: 12px;
+            }
+
+            .back-link {
+                width: 32px;
+                height: 32px;
+                line-height: 32px;
+                font-size: 16px;
+                background: #B3EBEF;
+                color: #000;
+            }
+
+            .calc-type-section {
+                margin-bottom: 16px;
+            }
+
+            .calc-type-buttons {
+                gap: 4px;
+            }
+
+            .calc-type-button {
+                padding: 8px 6px;
+                font-size: 11px;
+                min-height: 36px;
+            }
+
+            .summary-cards {
+                gap: 1px;
+                margin-bottom: 6px;
+            }
+
+            .summary-card {
+                padding: 3px 2px;
+            }
+
+            .summary-card .value {
+                font-size: 16px;
+                color: #1976D2;
+            }
+
+            .summary-card .label {
+                font-size: 10px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+
+            #targetAmountRow.advanced-mode {
+                grid-template-columns: 1fr;
+            }
+
+            .button-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+
+            h1 {
+                font-size: 20px;
+                margin-bottom: 10px;
+            }
+
+            .input-section,
+            .output-section {
+                padding: 12px;
+                border: 1px solid #CAF4F7;
+            }
+
+            .form-input {
+                padding: 12px 10px;
+                font-size: 13px;
+            }
+
+            .result-card {
+                padding: 16px;
+            }
+
+            .result-title {
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+
+            .calculation-details h3 {
+                font-size: 14px;
+                margin-bottom: 8px;
+            }
+
+            .result-value {
+                font-size: 18px;
+                margin-bottom: 6px;
+            }
+
+            .result-description {
+                font-size: 12px;
+                line-height: 1.4;
+            }
+
+            .instruction-card {
+                padding: 12px;
+            }
+
+            .instruction-text {
+                font-size: 14px;
+                margin-bottom: 6px;
+            }
+
+            .instruction-subtitle {
+                font-size: 12px;
+            }
+
+            .calculation-details {
+                padding: 10px;
+            }
+
+            .yearly-cards {
+                gap: 4px;
+            }
+
+            .yearly-card {
+                padding: 8px;
+            }
+
+            .yearly-card-header {
+                margin-bottom: 4px;
+            }
+
+            .yearly-card-year {
+                font-size: 12px;
+            }
+
+            .yearly-card-cumulative {
+                font-size: 9px;
+                gap: 3px;
+            }
+
+            .yearly-card-content {
+                gap: 4px;
+            }
+
+            .yearly-card-label {
+                font-size: 9px;
+            }
+
+            .yearly-card-value {
+                font-size: 11px;
+            }
+
+            .details-table {
+                font-size: 11px;
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+
+            .details-table th,
+            .details-table td {
+                padding: 6px 2px;
+                min-width: 70px;
+            }
+
+            /* 超小屏幕资金灵活调整模块优化 */
+            .flexible-adjustment {
+                margin-top: 4px;
+                padding: 4px;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+                overflow-x: hidden !important;
+            }
+
+            .stage-item {
+                padding: 4px;
+                margin-bottom: 4px;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            .stage-note {
+                font-size: 10px;
+                margin-bottom: 8px;
+            }
+
+            /* 超小屏幕调整阶段输入布局 */
+            .stage-input-row {
+                flex-direction: column !important;
+                gap: 3px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            
+            .year-inputs {
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                gap: 2px !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                width: 100% !important;
+                padding: 2px 0 !important;
+                overflow-x: auto !important;
+            }
+            
+            .year-inputs .stage-input {
+                width: 85px !important;
+                flex: 0 0 auto !important;
+                text-align: center !important;
+                padding: 10px 2px !important;
+                font-size: 10px !important;
+                min-width: 80px !important;
+            }
+            
+            .year-inputs span {
+                display: inline !important;
+                line-height: 20px !important;
+                flex-shrink: 0 !important;
+                font-size: 9px !important;
+                color: #666 !important;
+                margin: 0 1px !important;
+            }
+            
+            .same-year-label {
+                display: flex !important;
+                align-items: center !important;
+                gap: 1px !important;
+                font-size: 8px !important;
+                color: #666 !important;
+                white-space: nowrap !important;
+                flex-shrink: 0 !important;
+                margin-left: 2px !important;
+            }
+            
+            .amount-input {
+                width: 100% !important;
+                text-align: center !important;
+                padding: 10px 4px !important;
+                font-size: 10px !important;
+                margin-left: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            .amount-placeholder {
+                width: 100% !important;
+                height: 0 !important;
+                visibility: hidden !important;
+            }
+        }
+
+        /* 极小屏幕优化 (宽度小于320px) */
+        @media (max-width: 320px) {
+            .container {
+                padding: 2px;
+            }
+            
+            .calc-type-button {
+                padding: 6px 4px;
+                font-size: 10px;
+                min-height: 32px;
+            }
+            
+            .summary-card {
+                padding: 2px 1px;
+            }
+            
+            .summary-card .value {
+                font-size: 14px;
+            }
+            
+            .summary-card .label {
+                font-size: 9px;
+            }
+            
+            .year-inputs .stage-input {
+                width: 75px !important;
+                padding: 8px 1px !important;
+                font-size: 9px !important;
+                min-width: 70px !important;
+            }
+            
+            .year-inputs span {
+                font-size: 8px !important;
+                margin: 0 !important;
+            }
+            
+            .same-year-label {
+                font-size: 7px !important;
+                gap: 0px !important;
+            }
+            
+            .amount-input {
+                padding: 8px 2px !important;
+                font-size: 9px !important;
+            }
+            
+            h1 {
+                font-size: 18px;
+                margin-bottom: 8px;
+            }
+            
+            .input-section,
+            .output-section {
+                padding: 8px;
+            }
+            
+            .form-input {
+                padding: 8px 6px;
+                font-size: 12px;
+            }
+        }
+
+        /* 自定义弹窗样式 */
+        .custom-alert {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .custom-alert-content {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .custom-alert-header {
+            padding: 20px 20px 10px 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .custom-alert-header h3 {
+            margin: 0;
+            color: #e74c3c;
+            font-size: 18px;
+        }
+
+        .custom-alert-body {
+            padding: 20px;
+        }
+
+        .custom-alert-body p {
+            margin: 0;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .custom-alert-footer {
+            padding: 10px 20px 20px 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .alert-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .alert-btn-primary {
+            background-color: #CAF4F7;
+            color: #333;
+        }
+
+        .alert-btn-primary:hover {
+            background-color: #b8e8eb;
+        }
+
+        .alert-btn-secondary {
+            background-color: #f8f9fa;
+            color: #333;
+            border: 1px solid #dee2e6;
+        }
+
+        .alert-btn-secondary:hover {
+            background-color: #e9ecef;
+        }
+
+        .alert-btn-default {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .alert-btn-default:hover {
+            background-color: #5a6268;
+        }
+
+        @media (max-width: 768px) {
+            .custom-alert-content {
+                width: 95%;
+                margin: 20px;
+            }
+            
+            .custom-alert-footer {
+                flex-direction: row;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            
+            .alert-btn {
+                flex: 1;
+                min-width: 0;
+                font-size: 12px;
+                padding: 8px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 返回按钮 -->
+        <div class="back-button">
+            <a href="https://gengqinglang.github.io/financial-tools-homepage/" class="back-link">←</a>
+        </div>
+        
+        <!-- 标题 -->
+        <h1>PV初始投入计算器</h1>
+        
+        <!-- 计算类型选择 -->
+        <div class="calc-type-section">
+            <div class="calc-type-buttons">
+                <button class="calc-type-button active" data-type="basic">基础版：固定存钱计划</button>
+                <button class="calc-type-button" data-type="advanced">进阶版：灵活存钱计划</button>
+            </div>
+        </div>
+        
+        <!-- 输入输出容器 -->
+        <div class="input-output-container">
+            <!-- 输入区域 -->
+            <div class="input-section">
+                <!-- 汇总信息卡片 -->
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <div class="value" id="initialInvestmentSummary">0万</div>
+                        <div class="label">初始投资</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="value" id="totalInvestment">0万</div>
+                        <div class="label">累计投资</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="value" id="totalWithdrawal">0万</div>
+                        <div class="label">累计取钱</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="value" id="totalReturn">0万</div>
+                        <div class="label">累计收益</div>
+                    </div>
+                </div>
+                
+                <div class="form-row" id="targetAmountRow">
+                    <div class="form-group">
+                        <label class="form-label">最终想攒多少钱？（万元）</label>
+                        <input type="number" id="targetAmount" class="form-input" placeholder="如:100" step="0.1" min="0" max="7000000">
+                    </div>
+                    <div class="form-group" id="annualSavingsGroup">
+                        <label class="form-label">每年储蓄金额（万元）</label>
+                        <input type="number" id="annualSavings" class="form-input" placeholder="如:10" step="0.1" min="0" max="10000">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">计划存多少年？</label>
+                        <input type="number" id="investmentYears" class="form-input" placeholder="如:10" step="1" min="1" max="70" oninput="this.value = Math.floor(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">投资年化收益率（%）</label>
+                        <input type="number" id="annualReturn" class="form-input" placeholder="如:5" step="0.1" min="0" max="20">
+                    </div>
+                </div>
+                
+                <!-- 资金灵活调整模块 -->
+                <div class="flexible-adjustment" id="flexibleAdjustment">
+                    <h3>资金灵活调整</h3>
+                    <div class="stage-note">
+                        应用场景：灵活设置存钱和取钱计划。如某年存钱、某年取钱用于大额支出（买车、装修等）。可设置多个阶段。
+                    </div>
+                    
+                    <!-- 存钱阶段模块 -->
+                    <div class="adjustment-module">
+                        <div class="module-header">
+                            <h4>存钱阶段</h4>
+                            <button class="add-stage-btn" onclick="addSavingsStage()">+ 添加阶段</button>
+                        </div>
+                        <div id="savingsStages">
+                            <!-- 默认显示一个存钱阶段 -->
+                            <div class="stage-item">
+                                <div class="stage-header">
+                                    <div class="stage-title">存钱阶段 1</div>
+                                    <button class="remove-stage-btn" onclick="removeSavingsStage(this)" style="display: none;">删除</button>
+                                </div>
+                                <div class="stage-inputs">
+                                    <div class="stage-input-group">
+                                        <label class="stage-label">哪些年存钱？</label>
+                                        <div class="stage-input-row">
+                                            <div class="year-inputs">
+                                                <input type="number" class="stage-input" placeholder="如：第1年" min="1" max="70" oninput="handleStartYearInput(this)">
+                                                <span>到</span>
+                                                <input type="number" class="stage-input" placeholder="如：第3年" min="1" max="70">
+                                                <label class="same-year-label">
+                                                    <input type="checkbox" onchange="toggleEndYear(this)">
+                                                    同一年
+                                                </label>
+                                            </div>
+                                            <input type="number" class="stage-input amount-input" placeholder="存钱金额（万元）" step="0.01" min="0.01" max="10000">
+                                        </div>
+                                        <div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.4;">
+                                            <strong>说明：</strong>存钱是指当年末存够此金额，下一年将参与投资获得收益
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 取钱阶段模块 -->
+                    <div class="adjustment-module">
+                        <div class="module-header">
+                            <h4>取钱阶段</h4>
+                            <button class="add-stage-btn" onclick="addWithdrawalStage()">+ 添加阶段</button>
+                        </div>
+                        <div id="withdrawalStages">
+                            <!-- 默认显示一个取钱阶段 -->
+                            <div class="stage-item">
+                                <div class="stage-header">
+                                    <div class="stage-title">取钱阶段 1</div>
+                                    <button class="remove-stage-btn" onclick="removeWithdrawalStage(this)" style="display: none;">删除</button>
+                                </div>
+                                <div class="stage-inputs">
+                                    <div class="stage-input-group">
+                                        <label class="stage-label">哪些年取钱？</label>
+                                        <div class="stage-input-row">
+                                            <div class="year-inputs">
+                                                <input type="number" class="stage-input" placeholder="如：第1年" min="1" max="70" oninput="handleStartYearInput(this)">
+                                                <span>到</span>
+                                                <input type="number" class="stage-input" placeholder="如：第3年" min="1" max="70">
+                                                <label class="same-year-label">
+                                                    <input type="checkbox" onchange="toggleEndYear(this)">
+                                                    同一年
+                                                </label>
+                                            </div>
+                                            <input type="number" class="stage-input amount-input" placeholder="取钱金额（万元）" step="0.01" min="0.01" max="10000">
+                                        </div>
+                                        <div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.4;">
+                                            <strong>说明：</strong>取出的钱当年不参与投资，会影响当年本金和后续收益。
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="button-row">
+                    <button class="calculate-button" onclick="calculateInitialInvestment()">开始计算</button>
+                    <button class="clear-button" onclick="clearAllInputs()">清空输入项</button>
+                </div>
+            </div>
+            
+            <!-- 输出区域 -->
+            <div class="output-section">
+                <h2 class="section-title">测算结果</h2>
+                
+                <div class="result-card" id="resultCard" style="display: none;">
+                    <div class="result-title" id="resultTitle" style="display: none;">初始投资金额</div>
+                    <div class="result-value" id="initialInvestment">0.00万元</div>
+                    <div class="result-description" id="resultDescription"></div>
+                </div>
+                
+                <div class="instruction-card" id="instructionCard">
+                    <div class="instruction-text">请填写存钱计划并点击开始计算</div>
+                    <div class="instruction-subtitle">选择版本，填写相关参数，系统将为您计算初始投资金额。</div>
+                </div>
+                
+                <div class="calculation-details" id="calculationDetails" style="display: none;">
+                    <h3>关键资金盘点</h3>
+                    <ul id="detailsList"></ul>
+                </div>
+                
+                <div class="yearly-details" id="yearlyDetails" style="display: none;">
+                    <h3>年度投资测算明细</h3>
+                    <div id="yearlyTable"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义弹窗 -->
+    <div id="customAlert" class="custom-alert" style="display: none;">
+        <div class="custom-alert-content">
+            <div class="custom-alert-header">
+                <h3>⚠️ 储蓄金额过高</h3>
+            </div>
+            <div class="custom-alert-body">
+                <p id="alertMessage"></p>
+                <div id="alertSuggestions" style="margin-top: 15px; font-weight: 500; color: #333;"></div>
+            </div>
+            <div class="custom-alert-footer">
+                <button id="increaseTargetBtn" class="alert-btn alert-btn-primary">提高目标金额</button>
+                <button id="decreaseSavingsBtn" class="alert-btn alert-btn-secondary">减少储蓄金额</button>
+                <button id="reinputBtn" class="alert-btn alert-btn-default">重新输入</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentType = 'basic';
+        let savingsStageCount = 1;
+        let withdrawalStageCount = 1;
+
+        // 弹窗控制函数
+        function showCustomAlert(message, suggestions, onIncreaseTarget, onDecreaseSavings, onReinput) {
+            const alert = document.getElementById('customAlert');
+            const messageElement = document.getElementById('alertMessage');
+            const suggestionsElement = document.getElementById('alertSuggestions');
+            const increaseBtn = document.getElementById('increaseTargetBtn');
+            const decreaseBtn = document.getElementById('decreaseSavingsBtn');
+            const reinputBtn = document.getElementById('reinputBtn');
+
+            messageElement.textContent = message;
+            suggestionsElement.innerHTML = suggestions;
+            alert.style.display = 'flex';
+
+            // 移除之前的事件监听器
+            increaseBtn.onclick = null;
+            decreaseBtn.onclick = null;
+            reinputBtn.onclick = null;
+
+            // 添加新的事件监听器
+            increaseBtn.onclick = () => {
+                alert.style.display = 'none';
+                if (onIncreaseTarget) onIncreaseTarget();
+            };
+
+            decreaseBtn.onclick = () => {
+                alert.style.display = 'none';
+                if (onDecreaseSavings) onDecreaseSavings();
+            };
+
+            reinputBtn.onclick = () => {
+                alert.style.display = 'none';
+                if (onReinput) onReinput();
+            };
+        }
+
+        // 切换计算类型
+        function switchCalcType(type) {
+            currentType = type;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.calc-type-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-type="${type}"]`).classList.add('active');
+            
+            // 显示/隐藏灵活调整模块和每年储蓄输入框
+            const flexibleAdjustment = document.getElementById('flexibleAdjustment');
+            const targetAmountRow = document.getElementById('targetAmountRow');
+            const annualSavingsGroup = document.getElementById('annualSavingsGroup');
+            
+            if (type === 'advanced') {
+                flexibleAdjustment.classList.add('show');
+                targetAmountRow.classList.add('advanced-mode');
+                annualSavingsGroup.style.display = 'none';
+            } else {
+                flexibleAdjustment.classList.remove('show');
+                targetAmountRow.classList.remove('advanced-mode');
+                annualSavingsGroup.style.display = 'block';
+            }
+        }
+
+        // 添加存钱阶段
+        function addSavingsStage() {
+            savingsStageCount++;
+            const stagesContainer = document.getElementById('savingsStages');
+            const newStage = document.createElement('div');
+            newStage.className = 'stage-item';
+            newStage.innerHTML = `
+                <div class="stage-header">
+                    <div class="stage-title">存钱阶段 ${savingsStageCount}</div>
+                    <button class="remove-stage-btn" onclick="removeSavingsStage(this)">删除</button>
+                </div>
+                <div class="stage-inputs">
+                    <div class="stage-input-group">
+                        <label class="stage-label">哪些年存钱？</label>
+                        <div class="stage-input-row">
+                            <div class="year-inputs">
+                                <input type="number" class="stage-input" placeholder="如：第1年" min="1" max="70" oninput="handleStartYearInput(this)">
+                                <span>到</span>
+                                <input type="number" class="stage-input" placeholder="如：第3年" min="1" max="70">
+                                <label class="same-year-label">
+                                    <input type="checkbox" onchange="toggleEndYear(this)">
+                                    同一年
+                                </label>
+                            </div>
+                            <input type="number" class="stage-input amount-input" placeholder="存钱金额（万元）" step="0.01" min="0.01" max="10000">
+                        </div>
+                        <div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.4;">
+                            <strong>说明：</strong>存钱是指当年末存够此金额，下一年将参与投资获得收益
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            stagesContainer.appendChild(newStage);
+            
+            // 更新删除按钮显示状态
+            updateSavingsRemoveButtons();
+        }
+
+        // 添加取钱阶段
+        function addWithdrawalStage() {
+            withdrawalStageCount++;
+            const stagesContainer = document.getElementById('withdrawalStages');
+            const newStage = document.createElement('div');
+            newStage.className = 'stage-item';
+            newStage.innerHTML = `
+                <div class="stage-header">
+                    <div class="stage-title">取钱阶段 ${withdrawalStageCount}</div>
+                    <button class="remove-stage-btn" onclick="removeWithdrawalStage(this)">删除</button>
+                </div>
+                <div class="stage-inputs">
+                    <div class="stage-input-group">
+                        <label class="stage-label">哪些年取钱？</label>
+                        <div class="stage-input-row">
+                            <div class="year-inputs">
+                                <input type="number" class="stage-input" placeholder="如：第1年" min="1" max="70" oninput="handleStartYearInput(this)">
+                                <span>到</span>
+                                <input type="number" class="stage-input" placeholder="如：第3年" min="1" max="70">
+                                <label class="same-year-label">
+                                    <input type="checkbox" onchange="toggleEndYear(this)">
+                                    同一年
+                                </label>
+                            </div>
+                            <input type="number" class="stage-input amount-input" placeholder="取钱金额（万元）" step="0.01" min="0.01" max="10000">
+                        </div>
+                        <div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.4;">
+                            <strong>说明：</strong>取出的钱当年不参与投资，会影响当年本金和后续收益。
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            stagesContainer.appendChild(newStage);
+            
+            // 更新删除按钮显示状态
+            updateWithdrawalRemoveButtons();
+        }
+
+        // 删除存钱阶段
+        function removeSavingsStage(button) {
+            const stageItem = button.closest('.stage-item');
+            stageItem.remove();
+            savingsStageCount--;
+            updateSavingsRemoveButtons();
+        }
+
+        // 删除取钱阶段
+        function removeWithdrawalStage(button) {
+            const stageItem = button.closest('.stage-item');
+            stageItem.remove();
+            withdrawalStageCount--;
+            updateWithdrawalRemoveButtons();
+        }
+
+        // 更新存钱阶段删除按钮显示状态
+        function updateSavingsRemoveButtons() {
+            const stages = document.querySelectorAll('#savingsStages .stage-item');
+            stages.forEach((stage, index) => {
+                const removeBtn = stage.querySelector('.remove-stage-btn');
+                if (stages.length === 1) {
+                    removeBtn.style.display = 'none';
+                } else {
+                    removeBtn.style.display = 'block';
+                }
+            });
+        }
+
+        // 更新取钱阶段删除按钮显示状态
+        function updateWithdrawalRemoveButtons() {
+            const stages = document.querySelectorAll('#withdrawalStages .stage-item');
+            stages.forEach((stage, index) => {
+                const removeBtn = stage.querySelector('.remove-stage-btn');
+                if (stages.length === 1) {
+                    removeBtn.style.display = 'none';
+                } else {
+                    removeBtn.style.display = 'block';
+                }
+            });
+        }
+        
+        // 切换结束年输入框
+        function toggleEndYear(checkbox) {
+            const row = checkbox.closest('.stage-input-row');
+            const yearInputs = row.querySelector('.year-inputs');
+            const startInput = yearInputs.querySelector('input[type="number"]:first-of-type');
+            const endInput = yearInputs.querySelector('input[type="number"]:last-of-type');
+            
+            if (checkbox.checked) {
+                // 如果开始年有值，自动填充结束年
+                if (startInput && startInput.value.trim()) {
+                    if (endInput) {
+                        endInput.value = startInput.value;
+                        endInput.disabled = true;
+                        endInput.style.backgroundColor = '#f0f0f0';
+                        endInput.style.color = '#999';
+                    }
+                    // 清除之前的错误提示
+                    startInput.style.borderColor = '';
+                    startInput.placeholder = '如：第1年';
+                } else {
+                    // 如果开始年没值，显示提示
+                    if (startInput) {
+                        startInput.style.borderColor = '#ff6b6b';
+                        startInput.placeholder = '请先输入开始年份';
+                        startInput.focus();
+                    }
+                    // 暂时禁用结束年输入框
+                    if (endInput) {
+                        endInput.disabled = true;
+                        endInput.placeholder = '请先输入开始年份';
+                    }
+                }
+            } else {
+                // 取消勾选时，恢复正常状态
+                if (endInput) {
+                    endInput.disabled = false;
+                    endInput.style.backgroundColor = '';
+                    endInput.style.color = '';
+                    endInput.value = '';
+                    endInput.placeholder = '如：第3年';
+                }
+                // 恢复开始年输入框的正常状态
+                if (startInput) {
+                    startInput.style.borderColor = '';
+                    startInput.placeholder = '如：第1年';
+                }
+            }
+        }
+
+        // 处理开始年输入
+        function handleStartYearInput(input) {
+            const row = input.closest('.stage-input-row');
+            const checkbox = row.querySelector('input[type="checkbox"]');
+            const yearInputs = row.querySelector('.year-inputs');
+            const endInput = yearInputs.querySelector('input[type="number"]:last-of-type');
+            
+            // 如果"同一年"已勾选，自动更新结束年
+            if (checkbox.checked) {
+                endInput.value = input.value;
+                // 清除错误提示
+                input.style.borderColor = '';
+                input.placeholder = '如：第1年';
+                endInput.placeholder = '如：第3年';
+            }
+        }
+
+        // 计算初始投资金额
+        function calculateInitialInvestment() {
+            // 获取输入值（万元）
+            const targetAmount = parseFloat(document.getElementById('targetAmount').value) || 0;
+            const investmentYears = parseInt(document.getElementById('investmentYears').value) || 0;
+            const annualReturn = parseFloat(document.getElementById('annualReturn').value) || 0;
+            
+            // 验证输入
+            if (targetAmount <= 0 || investmentYears <= 0 || annualReturn < 0) {
+                alert('请填写正确的数值！');
+                return;
+            }
+            
+            // 验证投资年限必须是正整数
+            if (!Number.isInteger(investmentYears) || investmentYears <= 0) {
+                alert('投资年限必须是正整数！');
+                return;
+            }
+            
+            if (investmentYears > 70) {
+                alert('投资年限不能超过70年！');
+                return;
+            }
+            
+            // 添加上限限制
+            if (targetAmount > 7000000) {
+                alert('目标金额不能超过7000000万元！');
+                return;
+            }
+            
+            if (annualReturn > 20) {
+                alert('年化收益率不能超过20%！');
+                return;
+            }
+            
+            if (currentType === 'basic') {
+                const annualSavings = parseFloat(document.getElementById('annualSavings').value) || 0;
+                if (annualSavings > 10000) {
+                    alert('每年储蓄金额不能超过10000万元！');
+                    return;
+                }
+                calculateBasicInitialInvestment(targetAmount, annualSavings, investmentYears, annualReturn);
+            } else {
+                calculateAdvancedInitialInvestment(targetAmount, investmentYears, annualReturn);
+            }
+        }
+
+        // 基础版计算
+        function calculateBasicInitialInvestment(targetAmount, annualSavings, investmentYears, annualReturn) {
+            // 转换单位（万元转元）
+            const annualSavingsYuan = annualSavings * 10000;
+            const targetAmountYuan = targetAmount * 10000;
+            const rate = annualReturn / 100;
+            
+            // 计算年金终值系数（使用Excel PMT相同的公式）
+            let annuityFactor;
+            if (rate === 0) {
+                // 当收益率为0时，年金终值系数等于投资年限
+                annuityFactor = investmentYears;
+            } else {
+                annuityFactor = (Math.pow(1 + rate, investmentYears) - 1) / rate;
+            }
+            
+            // 计算储蓄部分的终值
+            const savingsFinalValue = annualSavingsYuan * annuityFactor;
+            
+            // 计算需要的初始投资金额
+            const initialInvestment = (targetAmountYuan - savingsFinalValue) / Math.pow(1 + rate, investmentYears);
+            
+            // 检查初始投资是否为负数（储蓄终值超过目标金额）
+            if (initialInvestment < 0) {
+                // 计算建议的目标金额（储蓄终值）
+                const suggestedTargetAmount = formatAmount(savingsFinalValue / 10000);
+                // 计算建议的每年储蓄金额（使储蓄终值等于目标金额）
+                const suggestedAnnualSavings = formatAmount(targetAmountYuan / annuityFactor / 10000);
+                const currentSavings = formatAmount(annualSavings);
+                const currentTarget = formatAmount(targetAmount);
+                
+                const message = `即使初始投资为0，您的每年储蓄${currentSavings}万元，在${investmentYears}年后将达到${suggestedTargetAmount}万元，已经超过了目标金额${currentTarget}万元。`;
+                const suggestions = `建议： • 将目标金额提高至${suggestedTargetAmount}万元，或 • 将每年储蓄减少至${suggestedAnnualSavings}万元`;
+                
+                showCustomAlert(message, suggestions,
+                    // 提高目标金额
+                    () => {
+                        document.getElementById('targetAmount').value = suggestedTargetAmount;
+                        calculateInitialInvestment();
+                    },
+                    // 减少储蓄金额
+                    () => {
+                        document.getElementById('annualSavings').value = suggestedAnnualSavings;
+                        calculateInitialInvestment();
+                    },
+                    // 重新输入
+                    () => {
+                        // 不做任何操作，让用户手动调整
+                    }
+                );
+                return;
+            }
+            
+            // 更新汇总卡片
+            updateSummaryCards(initialInvestment, annualSavingsYuan * investmentYears, investmentYears, targetAmountYuan, investmentYears, 0);
+            
+            // 显示结果
+            document.getElementById('initialInvestment').textContent = formatAmount(initialInvestment / 10000) + '万元';
+            
+            // 生成描述文本
+            const description = `在年化收益率${annualReturn}%的情况下，每年储蓄${formatAmount(annualSavingsYuan/10000)}万元，投资${investmentYears}年达到${formatAmount(targetAmountYuan/10000)}万元目标，需要初始投资${formatAmount(initialInvestment/10000)}万元。`;
+            document.getElementById('resultDescription').textContent = description;
+            
+            // 生成年度明细
+            generateBasicYearlyDetails(initialInvestment, annualSavingsYuan, rate, investmentYears, targetAmountYuan);
+            
+            // 更新总收益卡片（在年度明细计算完成后）
+            setTimeout(() => {
+                const totalEarningsElement = document.querySelector('#detailsList li:last-child strong');
+                if (totalEarningsElement) {
+                    const totalEarningsText = totalEarningsElement.textContent;
+                    const totalEarningsValue = totalEarningsText.replace('万元', '');
+                    document.getElementById('totalReturn').textContent = totalEarningsValue + '万';
+                }
+            }, 100);
+            
+            // 显示详情
+            document.getElementById('resultCard').style.display = 'block';
+            document.getElementById('resultTitle').style.display = 'block';
+            document.getElementById('instructionCard').style.display = 'none';
+            document.getElementById('calculationDetails').style.display = 'block';
+            document.getElementById('yearlyDetails').style.display = 'block';
+        }
+
+        // 进阶版计算
+        function calculateAdvancedInitialInvestment(targetAmount, investmentYears, annualReturn) {
+            // 获取调整阶段数据
+            const adjustmentData = getAdjustmentData();
+            
+            // 验证调整阶段数据
+            if (!validateAdjustmentData(adjustmentData, investmentYears)) {
+                return;
+            }
+            
+            // 验证取钱金额（只有当用户填写了取钱年份时才校验）
+            for (let stage of adjustmentData) {
+                if (stage.withdrawStart && stage.withdrawEnd && stage.withdrawAmount !== null && stage.withdrawAmount !== undefined) {
+                    const withdrawAmountWan = stage.withdrawAmount / 10000; // 转换为万元进行校验
+                    if (withdrawAmountWan <= 0) {
+                        alert('取钱金额必须大于0！');
+                        return;
+                    }
+                    if (withdrawAmountWan > 10000) {
+                        alert('取钱金额不能超过10000万元！');
+                        return;
+                    }
+                }
+            }
+            
+            // 转换单位（万元转元）
+            const targetAmountYuan = targetAmount * 10000;
+            const rate = annualReturn / 100;
+            
+            // 检查是否有存钱阶段数据
+            let hasSavingsData = false;
+            let totalSavingsValue = 0;
+            
+            // 从调整数据中提取存钱信息
+            adjustmentData.forEach(stage => {
+                if (stage.saveStart && stage.saveEnd && stage.saveAmount > 0) {
+                    hasSavingsData = true;
+                    // 计算存钱阶段的终值
+                    const saveYears = stage.saveEnd - stage.saveStart + 1;
+                    for (let year = stage.saveStart; year <= stage.saveEnd; year++) {
+                        const yearsToEnd = investmentYears - year;
+                        totalSavingsValue += stage.saveAmount * Math.pow(1 + rate, yearsToEnd);
+                    }
+                }
+            });
+            
+            // 如果没有填写灵活调整数据，提示用户填写
+            if (!hasSavingsData) {
+                alert('进阶版需要在"资金灵活调整"中填写存钱年份和金额！\n\n如果只想简单计算，建议切换到基础版。');
+                return;
+            }
+            
+            // 计算调整后的目标金额
+            let adjustedTarget = targetAmountYuan;
+            let totalWithdrawalLoss = 0;
+            
+            // 处理取钱年份的支取终值损失
+            adjustmentData.forEach(stage => {
+                if (stage.withdrawStart && stage.withdrawEnd && stage.withdrawAmount) {
+                    const yearsToEnd = investmentYears - stage.withdrawStart + 1;
+                    const withdrawalLoss = stage.withdrawAmount * Math.pow(1 + rate, yearsToEnd);
+                    totalWithdrawalLoss += withdrawalLoss;
+                }
+            });
+            
+            adjustedTarget += totalWithdrawalLoss;
+            
+            // 储蓄部分的终值就是totalSavingsValue
+            const savingsFinalValue = totalSavingsValue;
+            
+            // 计算需要的初始投资金额
+            const initialInvestment = (adjustedTarget - savingsFinalValue) / Math.pow(1 + rate, investmentYears);
+            
+            // 检查初始投资是否为负数（储蓄终值超过目标金额）
+            if (initialInvestment < 0) {
+                const suggestedTargetAmount = formatAmount(adjustedTarget / 10000);
+                const currentTarget = formatAmount(targetAmount);
+                
+                const message = `即使初始投资为0，您的存钱计划在${investmentYears}年后将达到${suggestedTargetAmount}万元，已经超过了目标金额${currentTarget}万元。`;
+                const suggestions = `建议： • 将目标金额提高至${suggestedTargetAmount}万元，或 • 在资金灵活调整中减少存钱金额`;
+                
+                showCustomAlert(message, suggestions,
+                    // 提高目标金额
+                    () => {
+                        document.getElementById('targetAmount').value = suggestedTargetAmount;
+                        calculateInitialInvestment();
+                    },
+                    // 减少储蓄金额（进阶版中为手动调整）
+                    () => {
+                        // 不做任何操作，让用户在资金灵活调整中手动调整
+                    },
+                    // 重新输入
+                    () => {
+                        // 不做任何操作，让用户手动调整
+                    }
+                );
+                return;
+            }
+            
+            // 计算实际存钱年数和总储蓄金额
+            let actualSavingsYears = 0;
+            let totalSavingsAmount = 0;
+            for (let stage of adjustmentData) {
+                if (stage.saveStart && stage.saveEnd && stage.saveAmount > 0) {
+                    actualSavingsYears += (stage.saveEnd - stage.saveStart + 1);
+                    totalSavingsAmount += stage.saveAmount * (stage.saveEnd - stage.saveStart + 1);
+                }
+            }
+            
+            // 如果没有填写灵活调整数据，实际存钱年数和总储蓄金额为0
+            if (!hasSavingsData) {
+                actualSavingsYears = 0;
+                totalSavingsAmount = 0;
+            }
+            
+            // 计算累计取钱金额
+            let totalWithdrawalAmount = 0;
+            adjustmentData.forEach(stage => {
+                if (stage.withdrawStart && stage.withdrawEnd && stage.withdrawAmount) {
+                    totalWithdrawalAmount += stage.withdrawAmount * (stage.withdrawEnd - stage.withdrawStart + 1);
+                }
+            });
+            
+            // 更新汇总卡片
+            updateSummaryCards(initialInvestment, totalSavingsAmount, investmentYears, targetAmountYuan, actualSavingsYears, totalWithdrawalAmount);
+            
+            // 显示结果
+            document.getElementById('initialInvestment').textContent = formatAmount(initialInvestment / 10000) + '万元';
+            
+            // 生成描述文本
+            let description = `在年化收益率${annualReturn}%的情况下`;
+            
+            // 添加存钱和取钱的具体说明
+            if (adjustmentData && adjustmentData.length > 0) {
+                adjustmentData.forEach((stage, index) => {
+                    if (stage.saveStart && stage.saveEnd && stage.saveAmount > 0) {
+                        if (stage.saveStart === stage.saveEnd) {
+                            description += `，${stage.saveStartYear}年存钱${formatAmount(stage.saveAmount/10000)}万元`;
+                        } else {
+                            description += `，${stage.saveStartYear}年~${stage.saveEndYear}年存钱${formatAmount(stage.saveAmount/10000)}万元`;
+                        }
+                    }
+                    if (stage.withdrawStart && stage.withdrawEnd && stage.withdrawAmount) {
+                        if (stage.withdrawStart === stage.withdrawEnd) {
+                            description += `，${stage.withdrawStartYear}年取出${formatAmount(stage.withdrawAmount/10000)}万元`;
+                        } else {
+                            description += `，${stage.withdrawStartYear}年~${stage.withdrawEndYear}年取出${formatAmount(stage.withdrawAmount/10000)}万元`;
+                        }
+                    } else if (stage.withdrawStart && stage.withdrawAmount) {
+                        description += `，${stage.withdrawStartYear}年取出${formatAmount(stage.withdrawAmount/10000)}万元`;
+                    }
+                });
+            }
+            
+            description += `，投资${investmentYears}年达到${formatAmount(targetAmountYuan/10000)}万元目标，需要初始投资${formatAmount(initialInvestment/10000)}万元。`;
+            
+            document.getElementById('resultDescription').textContent = description;
+            
+            // 生成年度明细
+            generateAdvancedYearlyDetails(initialInvestment, adjustmentData, rate, investmentYears, targetAmountYuan);
+            
+            // 更新总收益卡片（在年度明细计算完成后）
+            setTimeout(() => {
+                const totalEarningsElement = document.querySelector('#detailsList li:last-child strong');
+                if (totalEarningsElement) {
+                    const totalEarningsText = totalEarningsElement.textContent;
+                    const totalEarningsValue = totalEarningsText.replace('万元', '');
+                    document.getElementById('totalReturn').textContent = totalEarningsValue + '万';
+                }
+            }, 100);
+            
+            // 显示详情
+            document.getElementById('resultCard').style.display = 'block';
+            document.getElementById('resultTitle').style.display = 'block';
+            document.getElementById('instructionCard').style.display = 'none';
+            document.getElementById('calculationDetails').style.display = 'block';
+            document.getElementById('yearlyDetails').style.display = 'block';
+        }
+
+        // 获取调整阶段数据
+        function getAdjustmentData() {
+            const data = [];
+            
+            // 收集存钱阶段数据
+            const savingsStages = document.querySelectorAll('#savingsStages .stage-item');
+            savingsStages.forEach(stage => {
+                const inputs = stage.querySelectorAll('.stage-input');
+                const saveStartYear = parseInt(inputs[0].value) || null;
+                const saveEndYear = parseInt(inputs[1].value) || null;
+                const saveAmount = (parseFloat(inputs[2].value) || 0) * 10000;
+                
+                if (saveStartYear && saveAmount > 0) {
+                    data.push({
+                        type: 'savings',
+                        saveStart: saveStartYear,
+                        saveEnd: saveEndYear,
+                        saveAmount: saveAmount
+                    });
+                }
+            });
+            
+            // 收集取钱阶段数据
+            const withdrawalStages = document.querySelectorAll('#withdrawalStages .stage-item');
+            withdrawalStages.forEach(stage => {
+                const inputs = stage.querySelectorAll('.stage-input');
+                const withdrawStartYear = parseInt(inputs[0].value) || null;
+                const withdrawEndYear = parseInt(inputs[1].value) || null;
+                const withdrawAmount = (parseFloat(inputs[2].value) || 0) * 10000;
+                
+                if (withdrawStartYear && withdrawAmount > 0) {
+                    data.push({
+                        type: 'withdrawal',
+                        withdrawStart: withdrawStartYear,
+                        withdrawEnd: withdrawEndYear,
+                        withdrawAmount: withdrawAmount
+                    });
+                }
+            });
+            
+            return data;
+        }
+
+        // 检查是否为存钱年份
+        function isSavingsYear(year, adjustmentData) {
+            // 检查是否有存钱阶段（只有存钱阶段才存钱）
+            for (let stage of adjustmentData) {
+                if (stage.type === 'savings' && stage.saveStart && stage.saveEnd && 
+                    year >= stage.saveStart && year <= stage.saveEnd) {
+                    return true;
+                }
+            }
+            
+            // 检查是否有取钱阶段（取钱年份不存钱）
+            for (let stage of adjustmentData) {
+                if (stage.type === 'withdrawal' && stage.withdrawStart && stage.withdrawEnd && 
+                    year >= stage.withdrawStart && year <= stage.withdrawEnd) {
+                    return false;
+                }
+            }
+            
+            // 如果没有存钱阶段，默认每年都存钱
+            return true;
+        }
+
+        // 验证调整阶段数据
+        function validateAdjustmentData(adjustmentData, investmentYears) {
+            const minYear = 1; // 第1年
+            const maxYear = investmentYears; // 第N年
+            
+            // 验证年份范围和区间重叠
+            for (let i = 0; i < adjustmentData.length; i++) {
+                const stage = adjustmentData[i];
+                
+                // 验证存钱阶段
+                if (stage.type === 'savings') {
+                    if (stage.saveStart > stage.saveEnd) {
+                        alert('存钱年份：开始年不能大于结束年！');
+                        return false;
+                    }
+                    if (stage.saveStart < minYear || stage.saveEnd > maxYear) {
+                        alert('存钱年份必须在第' + minYear + '-' + maxYear + '年之间！');
+                        return false;
+                    }
+                    if (stage.saveAmount <= 0) {
+                        alert('存钱金额必须大于0！');
+                        return false;
+                    }
+                }
+                
+                // 验证取钱阶段
+                if (stage.type === 'withdrawal') {
+                    if (stage.withdrawStart > stage.withdrawEnd) {
+                        alert('取钱年份：开始年不能大于结束年！');
+                        return false;
+                    }
+                    if (stage.withdrawStart < minYear || stage.withdrawEnd > maxYear) {
+                        alert('取钱年份必须在第' + minYear + '-' + maxYear + '年之间！');
+                        return false;
+                    }
+                    
+                    // 验证取钱金额
+                    if (stage.withdrawAmount <= 0) {
+                        alert('取钱金额必须大于0！');
+                        return false;
+                    }
+                    if (stage.withdrawAmount > 1000 * 10000) {
+                        alert('取钱金额不能超过1000万元！');
+                        return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        // 生成基础版年度明细
+        function generateBasicYearlyDetails(initialAmount, annualSavings, rate, years, targetAmount) {
+            let totalInvested = initialAmount;
+            let totalReturn = 0;
+            let currentBalance = initialAmount;
+            
+            let html = `
+                <div class="yearly-cards">
+            `;
+            
+            for (let year = 1; year <= years; year++) {
+                let yearStartBalance;
+                
+                if (year === 1) {
+                    yearStartBalance = initialAmount;
+                } else {
+                    yearStartBalance = currentBalance;
+                }
+                
+                // 计算当年收益和年末本金
+                const yearReturnRaw = yearStartBalance * rate;
+                const yearSavingsRaw = annualSavings;
+                const yearEndBalanceRaw = yearStartBalance + yearReturnRaw + yearSavingsRaw;
+                
+                // 舍入到元（个位）
+                const yearReturn = Math.round(yearReturnRaw);
+                const yearSavings = Math.round(yearSavingsRaw);
+                const yearEndBalance = Math.round(yearEndBalanceRaw);
+                
+                totalInvested += yearSavings;
+                totalReturn += yearReturn;
+                currentBalance = yearEndBalance;
+                
+                html += `
+                    <div class="yearly-card">
+                        <div class="yearly-card-header">
+                            <div class="yearly-card-year">${new Date().getFullYear() + year}年</div>
+                            <div class="yearly-card-cumulative">
+                                <span>累计投资: ${formatAmount(totalInvested/10000)}万</span>
+                                <span>累计收益: ${formatAmount(totalReturn/10000)}万</span>
+                            </div>
+                        </div>
+                        <div class="yearly-card-content">
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">年初本金:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearStartBalance/10000)}万</div>
+                            </div>
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">年末储蓄:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearSavings/10000)}万</div>
+                            </div>
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">当年收益:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearReturn/10000)}万</div>
+                            </div>
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">年末本金:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearEndBalance/10000)}万</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += `
+                </div>
+            `;
+            
+            document.getElementById('yearlyTable').innerHTML = html;
+            
+            // 计算关键资金盘点
+            const totalInvestedAmount = totalInvested;
+            // 你能赚到的钱 = 年度明细中的累计收益
+            const totalEarnings = totalReturn;
+            
+            document.getElementById('detailsList').innerHTML = `
+                <li>你总共要拿出来的钱：<strong>${formatAmount(totalInvestedAmount/10000)}万元</strong></li>
+                <li>你能赚到的钱：<strong>${formatAmount(totalEarnings/10000)}万元</strong></li>
+            `;
+        }
+
+        // 生成进阶版年度明细
+        function generateAdvancedYearlyDetails(initialAmount, adjustmentData, rate, years, targetAmount) {
+            let totalInvested = initialAmount;
+            let totalReturn = 0;
+            let currentBalance = initialAmount;
+            
+            let html = `
+                <div class="yearly-cards">
+            `;
+            
+            for (let year = 1; year <= years; year++) {
+                const yearStartBalance = currentBalance;
+                
+                // 计算该年取钱金额（年初取钱）
+                let yearWithdrawal = 0;
+                for (let stage of adjustmentData) {
+                    if (stage.type === 'withdrawal' && stage.withdrawStart && stage.withdrawEnd && stage.withdrawAmount &&
+                        year >= stage.withdrawStart && year <= stage.withdrawEnd) {
+                        yearWithdrawal += stage.withdrawAmount;
+                    }
+                }
+                
+                // 年初取钱后调整本金
+                const adjustedStartBalanceRaw = yearStartBalance - yearWithdrawal;
+                const yearReturnRaw = adjustedStartBalanceRaw * rate;
+                
+                // 计算该年存钱金额
+                let yearSavingsRaw = 0;
+                let hasSavingsInStage = false;
+                for (let stage of adjustmentData) {
+                    if (stage.type === 'savings' && stage.saveStart && stage.saveEnd && stage.saveAmount &&
+                        year >= stage.saveStart && year <= stage.saveEnd) {
+                        yearSavingsRaw += stage.saveAmount;
+                        hasSavingsInStage = true;
+                    }
+                }
+                
+                // 如果没有填写灵活调整数据，该年不存钱
+                if (!hasSavingsInStage) {
+                    yearSavingsRaw = 0;
+                }
+                
+                const yearEndBalanceRaw = adjustedStartBalanceRaw + yearReturnRaw + yearSavingsRaw;
+                
+                // 舍入到元（个位）
+                const adjustedStartBalance = Math.round(adjustedStartBalanceRaw);
+                const yearReturn = Math.round(yearReturnRaw);
+                const yearSavings = Math.round(yearSavingsRaw);
+                const yearEndBalance = Math.round(yearEndBalanceRaw);
+                
+                totalInvested += yearSavings;
+                totalReturn += yearReturn;
+                currentBalance = yearEndBalance;
+                
+                html += `
+                    <div class="yearly-card">
+                        <div class="yearly-card-header">
+                            <div class="yearly-card-year">${new Date().getFullYear() + year}年</div>
+                            <div class="yearly-card-cumulative">
+                                <span>累计投资: ${formatAmount(totalInvested/10000)}万</span>
+                                <span>累计收益: ${formatAmount(totalReturn/10000)}万</span>
+                            </div>
+                        </div>
+                        <div class="yearly-card-content">
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">年初本金:</div>
+                                <div class="yearly-card-value blue">${formatAmount(adjustedStartBalance/10000)}万</div>
+                            </div>
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">年末储蓄:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearSavings/10000)}万</div>
+                            </div>
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">当年收益:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearReturn/10000)}万</div>
+                            </div>
+                            <div class="yearly-card-item">
+                                <div class="yearly-card-label">年末本金:</div>
+                                <div class="yearly-card-value blue">${formatAmount(yearEndBalance/10000)}万</div>
+                            </div>
+                        </div>
+                        ${yearWithdrawal > 0 ? `
+                        <div style="margin-top: 6px; padding: 4px; background: rgba(255, 193, 7, 0.1); border-radius: 4px; font-size: 11px; color: #856404;">
+                            取钱: ${formatAmount(yearWithdrawal/10000)}万元
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+            
+            html += `
+                </div>
+            `;
+            
+            document.getElementById('yearlyTable').innerHTML = html;
+            
+            // 计算关键资金盘点
+            const totalInvestedAmount = totalInvested;
+            // 你能赚到的钱 = 年度明细中的累计收益
+            const totalEarnings = totalReturn;
+            
+            document.getElementById('detailsList').innerHTML = `
+                <li>你总共要拿出来的钱：<strong>${formatAmount(totalInvestedAmount/10000)}万元</strong></li>
+                <li>你能赚到的钱：<strong>${formatAmount(totalEarnings/10000)}万元</strong></li>
+            `;
+        }
+
+        // 更新汇总卡片
+        function updateSummaryCards(initialAmount, totalSavingsAmount, years, targetAmount, actualSavingsYears = null, totalWithdrawalAmount = 0) {
+            // 计算总投资金额（元）- 初始投资 + 实际储蓄总额
+            const totalInvestment = initialAmount + totalSavingsAmount;
+            
+            // 计算总收益金额（元）- 这里先设为0，实际值由年度明细计算
+            const totalReturn = 0; // 将在年度明细中更新
+            
+            // 更新卡片显示（转换为万元）
+            document.getElementById('totalInvestment').textContent = formatAmount(totalInvestment / 10000) + '万';
+            document.getElementById('totalReturn').textContent = formatAmount(totalReturn / 10000) + '万';
+            document.getElementById('totalWithdrawal').textContent = formatAmount(totalWithdrawalAmount / 10000) + '万';
+            document.getElementById('initialInvestmentSummary').textContent = formatAmount(initialAmount / 10000) + '万';
+        }
+
+        // 格式化金额 - 展示给客户的数据统一显示2位小数
+        function formatAmount(amount) {
+            // 将内部计算结果格式化为2位小数显示，确保客户看到的数据美观一致
+            return new Intl.NumberFormat('zh-CN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        // 重置调整阶段到最原始状态
+        function resetAdjustmentStages() {
+            // 重置存钱阶段
+            const savingsStages = document.getElementById('savingsStages');
+            const savingsStageItems = savingsStages.querySelectorAll('.stage-item');
+            
+            // 删除所有新增的存钱阶段（保留第一个默认阶段）
+            for (let i = savingsStageItems.length - 1; i > 0; i--) {
+                savingsStageItems[i].remove();
+            }
+            
+            // 重置存钱阶段计数器
+            savingsStageCount = 1;
+            
+            // 清空第一个默认存钱阶段的输入
+            const firstSavingsStage = savingsStages.querySelector('.stage-item');
+            if (firstSavingsStage) {
+                const inputs = firstSavingsStage.querySelectorAll('.stage-input');
+                inputs.forEach(input => {
+                    input.value = '';
+                });
+                
+                const checkboxes = firstSavingsStage.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                
+                const yearInputs = firstSavingsStage.querySelectorAll('.year-inputs input[type="number"]');
+                yearInputs.forEach(input => {
+                    input.disabled = false;
+                    input.style.backgroundColor = '';
+                    input.style.color = '';
+                    input.style.borderColor = '';
+                });
+                
+                const startInputs = firstSavingsStage.querySelectorAll('.year-inputs input[type="number"]:first-of-type');
+                startInputs.forEach(input => {
+                    input.placeholder = '如：第1年';
+                });
+                
+                const endInputs = firstSavingsStage.querySelectorAll('.year-inputs input[type="number"]:last-of-type');
+                endInputs.forEach(input => {
+                    input.placeholder = '如：第3年';
+                });
+            }
+            
+            // 重置取钱阶段
+            const withdrawalStages = document.getElementById('withdrawalStages');
+            const withdrawalStageItems = withdrawalStages.querySelectorAll('.stage-item');
+            
+            // 删除所有新增的取钱阶段（保留第一个默认阶段）
+            for (let i = withdrawalStageItems.length - 1; i > 0; i--) {
+                withdrawalStageItems[i].remove();
+            }
+            
+            // 重置取钱阶段计数器
+            withdrawalStageCount = 1;
+            
+            // 清空第一个默认取钱阶段的输入
+            const firstWithdrawalStage = withdrawalStages.querySelector('.stage-item');
+            if (firstWithdrawalStage) {
+                const inputs = firstWithdrawalStage.querySelectorAll('.stage-input');
+                inputs.forEach(input => {
+                    input.value = '';
+                });
+                
+                const checkboxes = firstWithdrawalStage.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                
+                const yearInputs = firstWithdrawalStage.querySelectorAll('.year-inputs input[type="number"]');
+                yearInputs.forEach(input => {
+                    input.disabled = false;
+                    input.style.backgroundColor = '';
+                    input.style.color = '';
+                    input.style.borderColor = '';
+                });
+                
+                const startInputs = firstWithdrawalStage.querySelectorAll('.year-inputs input[type="number"]:first-of-type');
+                startInputs.forEach(input => {
+                    input.placeholder = '如：第1年';
+                });
+                
+                const endInputs = firstWithdrawalStage.querySelectorAll('.year-inputs input[type="number"]:last-of-type');
+                endInputs.forEach(input => {
+                    input.placeholder = '如：第3年';
+                });
+            }
+            
+            // 更新删除按钮显示状态
+            updateSavingsRemoveButtons();
+            updateWithdrawalRemoveButtons();
+        }
+
+        // 清空所有输入
+        function clearAllInputs() {
+            document.getElementById('targetAmount').value = '';
+            // 清空每年储蓄金额
+            document.getElementById('annualSavings').value = '';
+            document.getElementById('investmentYears').value = '';
+            document.getElementById('annualReturn').value = '';
+            document.getElementById('initialInvestment').textContent = '0.00万元';
+            document.getElementById('resultDescription').textContent = '';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('resultTitle').style.display = 'none';
+            document.getElementById('instructionCard').style.display = 'block';
+            document.getElementById('calculationDetails').style.display = 'none';
+            document.getElementById('yearlyDetails').style.display = 'none';
+            
+            // 清空汇总卡片
+            document.getElementById('totalInvestment').textContent = '0万';
+            document.getElementById('totalReturn').textContent = '0万';
+            document.getElementById('totalWithdrawal').textContent = '0万';
+            document.getElementById('initialInvestmentSummary').textContent = '0万';
+            
+            // 重置调整阶段到最原始状态
+            resetAdjustmentStages();
+        }
+
+        // 初始化事件监听
+        document.addEventListener('DOMContentLoaded', function() {
+            // 手动绑定事件（确保复选框事件正常工作）
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][onchange*="toggleEndYear"]');
+            checkboxes.forEach((checkbox) => {
+                checkbox.addEventListener('change', function() {
+                    toggleEndYear(this);
+                });
+            });
+            
+            // 绑定计算类型切换事件
+            document.querySelectorAll('.calc-type-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    switchCalcType(this.dataset.type);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
